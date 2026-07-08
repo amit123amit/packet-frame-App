@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>packet.ai — LinkedIn Frame Generator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0D1117; min-height:100vh; font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color:#fff;
+         display:flex; flex-direction:column; align-items:center; padding:40px 20px 60px;
+         background-image:radial-gradient(ellipse 60% 50% at 50% 110%, rgba(45,212,191,0.08) 0%, transparent 70%); }
+  .wm { display:flex; align-items:center; }
+  .wm span.t { font-weight:700; font-size:26px; letter-spacing:-0.02em; }
+  .wm .dot { width:8px; height:8px; border-radius:50%; background:#2DD4BF; margin:0 3px; }
+  .sub { font-size:10px; color:rgba(255,255,255,0.4); margin-top:4px; letter-spacing:0.02em; }
+  h1 { font-size:28px; font-weight:800; letter-spacing:-0.03em; margin:34px 0 8px; text-align:center; }
+  h1 em { font-style:normal; color:#2DD4BF; }
+  .lead { color:#9CA3AF; font-size:15px; margin-bottom:34px; text-align:center; max-width:460px; line-height:1.5; }
+  .card { background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:28px;
+          display:flex; flex-direction:column; align-items:center; gap:20px; width:min(460px, 100%); }
+  canvas#preview { width:min(340px, 80vw); height:auto; border-radius:50%; box-shadow:0 20px 60px rgba(0,0,0,0.5); }
+  .drop { color:#6B7280; font-size:13px; text-align:center; }
+  .row { display:flex; gap:10px; width:100%; }
+  button, label.btn { flex:1; padding:13px 18px; border-radius:10px; border:none; font:600 14px Inter,sans-serif;
+          cursor:pointer; text-align:center; transition:transform .08s ease, opacity .15s; }
+  button:active, label.btn:active { transform:scale(0.98); }
+  .btn-teal { background:#2DD4BF; color:#0D1117; }
+  .btn-dark { background:#1F2937; color:#fff; border:1px solid rgba(255,255,255,0.1); }
+  .btn-teal[disabled] { opacity:0.35; cursor:not-allowed; }
+  input[type=file] { display:none; }
+  .ctrl { width:100%; display:flex; flex-direction:column; gap:6px; }
+  .ctrl label { font-size:12px; color:#9CA3AF; font-weight:500; display:flex; justify-content:space-between; }
+  input[type=range] { width:100%; accent-color:#2DD4BF; }
+  input[type=text] { width:100%; padding:11px 14px; border-radius:9px; background:#0D1117;
+    border:1px solid rgba(255,255,255,0.12); color:#fff; font:500 14px Inter,sans-serif; outline:none; }
+  input[type=text]:focus { border-color:#2DD4BF; }
+  .swatches { display:flex; gap:8px; }
+  .swatch { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; padding:9px 4px;
+    border:1.5px solid rgba(255,255,255,0.12); border-radius:9px; cursor:pointer;
+    font:600 10.5px Inter,sans-serif; color:#9CA3AF; }
+  .swatch span { width:22px; height:22px; border-radius:50%; display:block; }
+  .swatch.active { border-color:#2DD4BF; color:#2DD4BF; background:rgba(45,212,191,0.07); }
+  .styles { display:flex; gap:8px; width:100%; }
+  .style-pill { flex:1; padding:9px; border-radius:9px; font:600 12px Inter,sans-serif; text-align:center; cursor:pointer;
+                border:1.5px solid rgba(255,255,255,0.12); color:#9CA3AF; }
+  .style-pill.active { border-color:#2DD4BF; color:#2DD4BF; background:rgba(45,212,191,0.08); }
+  .hint { font-size:11.5px; color:#6B7280; text-align:center; line-height:1.5; }
+</style>
+</head>
+<body>
+  <div style="display:flex;flex-direction:column;align-items:center;">
+    <div class="wm"><span class="t">packet</span><span class="dot"></span><span class="t">ai</span></div>
+    <div class="sub">a hosted·ai project</div>
+  </div>
+
+  <h1>Wear the <em>$3.75/hr</em> on your profile</h1>
+  <p class="lead">Upload your LinkedIn photo, get it back with the B200 campaign ring. Takes ten seconds.</p>
+
+  <div class="card">
+    <canvas id="preview" width="1200" height="1200"></canvas>
+    <div class="drop" id="dropHint">No photo yet — upload to see yourself in the ring</div>
+
+    <div class="styles">
+      <div class="style-pill active" data-style="pill">Tilted badge</div>
+      <div class="style-pill" data-style="arc">Curved ring</div>
+    </div>
+
+    <div class="ctrl" id="colorCtrl">
+      <label><span>Strip color</span></label>
+      <div class="swatches">
+        <div class="swatch active" data-color="gradient" title="Gradient"><span style="background:linear-gradient(135deg,#818CF8,#2DD4BF)"></span>Gradient</div>
+        <div class="swatch" data-color="teal" title="Teal"><span style="background:#2DD4BF"></span>Teal</div>
+        <div class="swatch" data-color="indigo" title="Indigo"><span style="background:#6366F1"></span>Indigo</div>
+        <div class="swatch" data-color="midnight" title="Midnight"><span style="background:#0D1117;border:1px solid rgba(255,255,255,0.25)"></span>Midnight</div>
+      </div>
+    </div>
+
+    <div class="ctrl">
+      <label><span>Badge text</span></label>
+      <input type="text" id="txtMain" value="B200 · $3.75/hr" maxlength="40">
+    </div>
+    <div class="ctrl" id="arcTextCtrl" style="display:none;">
+      <label><span>Ring text</span></label>
+      <input type="text" id="txtArc" value="B200 at $3.75/hr on packet.ai" maxlength="60">
+    </div>
+
+    <div class="ctrl" id="tiltCtrl">
+      <label><span>Badge tilt</span><span id="tiltVal">-7°</span></label>
+      <input type="range" id="tilt" min="-18" max="18" value="-7">
+    </div>
+    <div class="ctrl" id="arcPosCtrl" style="display:none;">
+      <label><span>Ring position</span><span id="arcPosVal">bottom</span></label>
+      <input type="range" id="arcPos" min="-60" max="60" value="0">
+    </div>
+
+    <div class="ctrl">
+      <label><span>Zoom</span><span id="zoomVal">100%</span></label>
+      <input type="range" id="zoom" min="100" max="220" value="100">
+    </div>
+    <div class="ctrl">
+      <label><span>Vertical position</span><span id="offVal">0</span></label>
+      <input type="range" id="offy" min="-60" max="60" value="0">
+    </div>
+
+    <div class="row">
+      <label class="btn btn-dark" for="file">Upload photo</label>
+      <button class="btn-teal" id="dl" disabled>Download PNG →</button>
+    </div>
+    <input type="file" id="file" accept="image/*">
+    <div class="hint">Renders at 1200×1200 — well above LinkedIn's minimum.<br>Your photo never leaves this page; everything runs in your browser.</div>
+  </div>
+
+<script>
+const SIZE = 1200, C = SIZE/2;
+const canvas = document.getElementById('preview');
+const ctx = canvas.getContext('2d');
+let img = null, styleMode = 'pill', colorMode = 'gradient';
+
+const zoomEl = document.getElementById('zoom'), offEl = document.getElementById('offy');
+
+function draw() {
+  ctx.clearRect(0,0,SIZE,SIZE);
+  // base circle
+  ctx.save();
+  ctx.beginPath(); ctx.arc(C, C, C, 0, Math.PI*2); ctx.clip();
+  ctx.fillStyle = '#EEF4FB'; ctx.fillRect(0,0,SIZE,SIZE);
+
+  if (img) {
+    const zoom = zoomEl.value/100, offY = offEl.value/100 * SIZE * 0.3;
+    const s = Math.max(SIZE/img.width, SIZE/img.height) * zoom;
+    const w = img.width*s, h = img.height*s;
+    ctx.drawImage(img, C - w/2, C - h/2 + offY, w, h);
+  } else {
+    // placeholder silhouette
+    ctx.fillStyle = '#C7D4E2';
+    ctx.beginPath(); ctx.arc(C, C-110, 200, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(C, C+560, 430, Math.PI, 0); ctx.fill();
+  }
+  ctx.restore();
+
+  if (styleMode === 'pill') {
+    // ── modern: ring + tilted badge, in selected color ──
+    const grad = ctx.createLinearGradient(0, 0, SIZE, SIZE);
+    grad.addColorStop(0, '#818CF8'); grad.addColorStop(1, '#2DD4BF');
+    const themes = {
+      gradient: { ring: grad,      pillFill: '#0D1117', pillBorder: grad,      text: '#FFFFFF', price: '#2DD4BF' },
+      teal:     { ring: '#2DD4BF', pillFill: '#2DD4BF', pillBorder: '#0D1117', text: '#0D1117', price: '#0D1117' },
+      indigo:   { ring: '#6366F1', pillFill: '#6366F1', pillBorder: '#FFFFFF', text: '#FFFFFF', price: '#2DD4BF' },
+      midnight: { ring: '#0D1117', pillFill: '#0D1117', pillBorder: '#2DD4BF', text: '#FFFFFF', price: '#2DD4BF' }
+    };
+    const th = themes[colorMode] || themes.gradient;
+
+    const ringW = SIZE*0.030;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(C, C, C - ringW/2 - 2, 0, Math.PI*2);
+    ctx.lineWidth = ringW; ctx.strokeStyle = th.ring; ctx.stroke();
+    ctx.restore();
+
+    // tilted pill
+    const main = document.getElementById('txtMain').value || 'B200 · $3.75/hr';
+    const tilt = (parseFloat(document.getElementById('tilt').value)) * Math.PI/180;
+    const py = SIZE*0.76;
+    ctx.save();
+    ctx.translate(C, py); ctx.rotate(tilt);
+    const padX = 64, ph = 190;
+    // split once so measurement uses the real weights (price renders at 900)
+    const pIdx0 = main.indexOf('$');
+    let pre0 = main, price0 = '', post0 = '';
+    if (pIdx0 >= 0) {
+      pre0 = main.slice(0, pIdx0);
+      const m0 = main.slice(pIdx0).match(/^\$[\d.,]+(\/hr)?/);
+      price0 = m0 ? m0[0] : main.slice(pIdx0);
+      post0 = main.slice(pIdx0 + price0.length);
+    }
+    // text must stay inside the CIRCLE (LinkedIn crops round): cap to chord width at pill height
+    const dy = Math.abs(py - C) + ph*0.35;
+    const chord = 2*Math.sqrt(Math.max(C*C - dy*dy, 0));
+    const maxTextW = chord - 150;
+    let pillFont = 94, tw;
+    while (true) {
+      pillFont -= 2;
+      ctx.font = '800 ' + pillFont + 'px Inter, -apple-system, sans-serif';
+      tw = ctx.measureText(pre0).width + ctx.measureText(post0).width;
+      ctx.font = '900 ' + pillFont + 'px Inter, -apple-system, sans-serif';
+      tw += price0 ? ctx.measureText(price0).width : 0;
+      if (pIdx0 < 0) { ctx.font = '800 ' + pillFont + 'px Inter, -apple-system, sans-serif'; tw = ctx.measureText(main).width; }
+      if (tw <= maxTextW || pillFont <= 30) break;
+    }
+    ctx.font = '800 ' + pillFont + 'px Inter, -apple-system, sans-serif';
+    const pw = tw + padX*2; // pill ribbon may run slightly off the circle edge — text never does
+    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
+    ctx.beginPath(); ctx.roundRect(-pw/2, -ph/2, pw, ph, ph/2);
+    ctx.fillStyle = th.pillFill; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 7; ctx.strokeStyle = th.pillBorder; ctx.stroke();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const pIdx = main.indexOf('$');
+    let x = -tw/2;
+    if (pIdx >= 0) {
+      const pre = main.slice(0, pIdx);
+      let m = main.slice(pIdx).match(/^\$[\d.,]+(\/hr)?/);
+      const price = m ? m[0] : main.slice(pIdx);
+      const post = main.slice(pIdx + price.length);
+      ctx.fillStyle = th.text; ctx.fillText(pre, x, 6); x += ctx.measureText(pre).width;
+      ctx.fillStyle = th.price; ctx.font = '900 ' + pillFont + 'px Inter, -apple-system, sans-serif';
+      ctx.fillText(price, x, 6); x += ctx.measureText(price).width;
+      ctx.font = '800 ' + pillFont + 'px Inter, -apple-system, sans-serif';
+      ctx.fillStyle = th.text; ctx.fillText(post, x, 6);
+    } else {
+      ctx.fillStyle = th.text; ctx.textAlign = 'center'; ctx.fillText(main, 0, 6);
+    }
+    ctx.restore();
+
+    // small wordmark chip top of ring? keep clean — brand lives in the badge via price
+  } else {
+  // ── ring band (bottom arc) ──
+  const TEXT = document.getElementById('txtArc').value || 'B200 at $3.75/hr on packet.ai';
+  const bandOuter = C, bandInner = C*0.80;
+  // auto-fit: shrink font if needed, expand band sweep with text (up to ~290\u00B0)
+  const rFit = (bandOuter + bandInner)/2;
+  const MAX_SWEEP = 5.06; // radians
+  let fontSize = 74;
+  let totalAngleFit;
+  while (true) {
+    ctx.font = '800 ' + fontSize + 'px Inter, -apple-system, sans-serif';
+    let tot = 0;
+    for (const ch of TEXT) tot += ctx.measureText(ch).width;
+    totalAngleFit = tot / rFit;
+    if (totalAngleFit + 0.28 <= MAX_SWEEP || fontSize <= 34) break;
+    fontSize -= 2;
+  }
+  const half = Math.max(1.18, (totalAngleFit + 0.28)/2); // band expands with text
+  const bottom = Math.PI/2 + (parseFloat(document.getElementById('arcPos').value)) * Math.PI/180;
+  const a0 = bottom - half, a1 = bottom + half;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(C, C, bandOuter, a0, a1);
+  ctx.arc(C, C, bandInner, a1, a0, true);
+  ctx.closePath();
+  const gradA = ctx.createLinearGradient(0, 0, SIZE, SIZE);
+  gradA.addColorStop(0, '#818CF8'); gradA.addColorStop(1, '#2DD4BF');
+  const arcThemes = {
+    gradient: { band: gradA,     text: '#0D1117', price: '#FFFFFF' },
+    teal:     { band: '#2DD4BF', text: '#0D1117', price: '#0D1117' },
+    indigo:   { band: '#6366F1', text: '#FFFFFF', price: '#2DD4BF' },
+    midnight: { band: '#0D1117', text: '#FFFFFF', price: '#2DD4BF' }
+  };
+  const thA = arcThemes[colorMode] || arcThemes.teal;
+  ctx.fillStyle = thA.band;
+  ctx.fill();
+  ctx.restore();
+
+  // ── curved text along band ──
+  const rText = (bandOuter + bandInner)/2;
+  ctx.save();
+  ctx.font = '800 ' + fontSize + 'px Inter, -apple-system, sans-serif';
+  // measure to center: total angular width
+  let widths = [], total = 0;
+  for (const ch of TEXT) { const w = ctx.measureText(ch).width; widths.push(w); total += w; }
+  const totalAngle = total / rText;
+  // start at leftmost (largest angle), sweep down to smallest so text reads L→R at bottom
+  let ang = bottom + totalAngle/2;
+  for (let i = 0; i < TEXT.length; i++) {
+    const w = widths[i];
+    const a = ang - (w/2)/rText;   // center of this char
+    const x = C + rText*Math.cos(a), y = C + rText*Math.sin(a);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a - Math.PI/2);      // upright for viewer at bottom arc
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const pm = TEXT.match(/\$[\d.,]+(\/hr)?/);
+    const ps = pm ? TEXT.indexOf(pm[0]) : -1;
+    const inPrice = ps >= 0 && i >= ps && i < ps + pm[0].length;
+    ctx.fillStyle = inPrice ? thA.price : thA.text;
+    ctx.fillText(TEXT[i], 0, 0);
+    ctx.restore();
+    ang -= w/rText;
+  }
+  ctx.restore();
+  }
+
+  // thin outer stroke for polish
+  ctx.save();
+  ctx.beginPath(); ctx.arc(C, C, C-2, 0, Math.PI*2);
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(13,17,23,0.15)'; ctx.stroke();
+  ctx.restore();
+}
+
+document.getElementById('file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = () => { img = im; document.getElementById('dl').disabled = false;
+    document.getElementById('dropHint').textContent = 'Adjust zoom & position, then download'; draw(); };
+  im.src = url;
+});
+zoomEl.addEventListener('input', () => { document.getElementById('zoomVal').textContent = zoomEl.value + '%'; draw(); });
+offEl.addEventListener('input', () => { document.getElementById('offVal').textContent = offEl.value; draw(); });
+document.querySelectorAll('.style-pill').forEach(p => p.addEventListener('click', () => {
+  document.querySelectorAll('.style-pill').forEach(x => x.classList.remove('active'));
+  p.classList.add('active'); styleMode = p.dataset.style;
+  document.getElementById('arcTextCtrl').style.display = styleMode === 'pill' ? 'none' : 'flex';
+  document.getElementById('tiltCtrl').style.display = styleMode === 'pill' ? 'flex' : 'none';
+  document.getElementById('arcPosCtrl').style.display = styleMode === 'pill' ? 'none' : 'flex';
+  document.querySelector('#txtMain').parentElement.style.display = styleMode === 'pill' ? 'flex' : 'none';
+  draw();
+}));
+document.querySelectorAll('.swatch').forEach(s => s.addEventListener('click', () => {
+  document.querySelectorAll('.swatch').forEach(x => x.classList.remove('active'));
+  s.classList.add('active'); colorMode = s.dataset.color; draw();
+}));
+document.getElementById('txtMain').addEventListener('input', draw);
+document.getElementById('txtArc').addEventListener('input', draw);
+document.getElementById('tilt').addEventListener('input', () => {
+  document.getElementById('tiltVal').textContent = document.getElementById('tilt').value + '\u00B0'; draw(); });
+document.getElementById('arcPos').addEventListener('input', () => {
+  const v = parseInt(document.getElementById('arcPos').value);
+  document.getElementById('arcPosVal').textContent = v === 0 ? 'bottom' : (v > 0 ? v + '\u00B0 \u2190 left' : Math.abs(v) + '\u00B0 \u2192 right');
+  draw(); });
+document.getElementById('dl').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'linkedin-profile-b200-packet-ai.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+draw();
+</script>
+</body>
+</html>
